@@ -1,0 +1,41 @@
+name: Build iOS (unsigned IPA)
+
+on:
+  workflow_dispatch:      # ручной запуск кнопкой на GitHub
+  push:
+    branches: [main]      # и автоматически при каждой загрузке кода
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Get code
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build iOS (no signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -r aivo-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: aivo-ipa
+          path: aivo-unsigned.ipa
+          retention-days: 30
